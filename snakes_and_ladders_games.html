@@ -1,0 +1,1456 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Capital Cities – Snakes &amp; Ladders Challenge</title>
+  <style>
+    :root {
+      --bg-dark: #081426;
+      --bg-panel: #0d213a;
+      --gold: #f59e0b;
+      --gold-light: #fbbf24;
+      --gold-dark: #b45309;
+      --tile-light: #183354;
+      --tile-dark: #10243d;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at 50% 10%, #153358 0%, #081426 70%, #030811 100%);
+      color: #f8fafc;
+    }
+
+    .mono-nums {
+      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    #app {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      height: 100dvh;
+      width: 100%;
+      padding: 8px 14px 10px 14px;
+      overflow: hidden;
+    }
+
+    /* TOP HEADER */
+    header.game-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 8px 16px;
+      background: rgba(13, 33, 58, 0.9);
+      border: 1px solid rgba(245, 158, 11, 0.25);
+      border-radius: 12px;
+      margin-bottom: 8px;
+      height: 52px;
+      flex-shrink: 0;
+    }
+
+    .brand-group { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #fbbf24, #b45309);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #020617;
+      font-weight: 800;
+      font-size: 1.1rem;
+      flex-shrink: 0;
+      box-shadow: 0 0 14px rgba(245, 158, 11, 0.35);
+    }
+    .brand-title { font-size: 0.95rem; font-weight: 800; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .brand-title span { color: #fcd34d; }
+    .brand-sub { font-size: 0.68rem; font-weight: 600; color: #cbd5e1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .header-controls { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .btn-header {
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: #f1f5f9;
+      font-size: 0.75rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.15s, border-color 0.15s;
+    }
+    .btn-header.icon-only { width: 36px; padding: 0; justify-content: center; }
+    .btn-header:hover { background: rgba(245, 158, 11, 0.2); border-color: #fbbf24; }
+
+    /* 3-COLUMN ARENA */
+    .game-content {
+      display: grid;
+      grid-template-columns: clamp(210px, 24vw, 325px) 1fr clamp(210px, 24vw, 325px);
+      grid-template-rows: minmax(0, 1fr);
+      gap: 12px;
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    @media (max-width: 767px) {
+      .brand-sub { display: none; }
+      .btn-header .btn-label-sm-hide { display: none; }
+      .game-content {
+        grid-template-columns: 1fr 1fr;
+        grid-template-rows: minmax(220px, 46vh) minmax(0, 1fr);
+        gap: 10px;
+      }
+      .board-container { grid-column: 1 / -1; order: 1; }
+      .player-panel.team-1 { order: 2; }
+      .player-panel.team-2 { order: 3; }
+    }
+
+    /* TEAM CONSOLES */
+    .player-panel {
+      background: rgba(13, 33, 58, 0.95);
+      border-radius: 16px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      height: 100%;
+      min-height: 0;
+      overflow: hidden;
+    }
+    .player-panel.team-1 {
+      border: 2px solid rgba(37, 99, 235, 0.45);
+      box-shadow: 0 0 24px rgba(37, 99, 235, 0.16);
+    }
+    .player-panel.team-2 {
+      border: 2px solid rgba(234, 88, 12, 0.45);
+      box-shadow: 0 0 24px rgba(234, 88, 12, 0.16);
+    }
+
+    .panel-team-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      flex-shrink: 0;
+    }
+    .team-avatar {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.85rem;
+      font-weight: 800;
+      color: #fff;
+      flex-shrink: 0;
+    }
+    .team-avatar.t1 { background: #2563eb; border: 2px solid #93c5fd; }
+    .team-avatar.t2 { background: #ea580c; border: 2px solid #fdba74; }
+    .team-header-info { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+    .team-header-name { font-size: 0.88rem; font-weight: 800; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .team-space-pill { font-size: 0.74rem; font-weight: 600; color: #fcd34d; }
+
+    .team-mini-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      background: rgba(0, 0, 0, 0.3);
+      padding: 6px 8px;
+      border-radius: 8px;
+      text-align: center;
+      flex-shrink: 0;
+    }
+    .mini-stat-label { font-size: 0.6rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: #94a3b8; }
+    .mini-stat-val { font-size: 1rem; font-weight: 800; color: #fff; }
+
+    .panel-stage-box { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+
+    /* DICE VIEW */
+    .dice-stage-view {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding: 8px;
+      min-height: 0;
+    }
+    .dice-scene { width: 76px; height: 76px; perspective: 420px; flex-shrink: 0; }
+    .dice-cube {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.65s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      cursor: pointer;
+    }
+    .dice-cube.rolling { animation: diceRollAnimation 0.75s linear infinite; }
+    @keyframes diceRollAnimation {
+      0% { transform: rotateX(0deg) rotateY(0deg) rotateZ(0deg); }
+      25% { transform: rotateX(180deg) rotateY(90deg) rotateZ(45deg); }
+      50% { transform: rotateX(360deg) rotateY(270deg) rotateZ(180deg); }
+      75% { transform: rotateX(540deg) rotateY(450deg) rotateZ(270deg); }
+      100% { transform: rotateX(720deg) rotateY(720deg) rotateZ(360deg); }
+    }
+    .dice-face {
+      position: absolute;
+      width: 76px;
+      height: 76px;
+      background: linear-gradient(145deg, #ffffff, #e2e8f0);
+      border: 3px solid #cbd5e1;
+      border-radius: 14px;
+      box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.15), 0 4px 15px rgba(0, 0, 0, 0.35);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      padding: 8px;
+      gap: 3px;
+    }
+    .face-1 { transform: rotateY(0deg) translateZ(38px); }
+    .face-2 { transform: rotateX(90deg) translateZ(38px); }
+    .face-3 { transform: rotateY(90deg) translateZ(38px); }
+    .face-4 { transform: rotateY(-90deg) translateZ(38px); }
+    .face-5 { transform: rotateX(-90deg) translateZ(38px); }
+    .face-6 { transform: rotateY(180deg) translateZ(38px); }
+    .dice-pip { width: 12px; height: 12px; border-radius: 50%; align-self: center; justify-self: center; }
+    .team-1 .dice-pip { background: radial-gradient(circle at 35% 35%, #2563eb, #1e3a8a); }
+    .team-2 .dice-pip { background: radial-gradient(circle at 35% 35%, #ea580c, #7c2d12); }
+
+    .dice-prompt { font-size: 0.8rem; font-weight: 600; color: #cbd5e1; text-align: center; line-height: 1.45; max-width: 240px; }
+    .btn-team-roll {
+      width: 100%;
+      padding: 12px 16px;
+      border-radius: 12px;
+      border: none;
+      color: #fff;
+      font-size: 0.88rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: filter 0.15s;
+    }
+    .team-1 .btn-team-roll { background: linear-gradient(135deg, #2563eb, #1d4ed8); box-shadow: 0 4px 18px rgba(37, 99, 235, 0.4); }
+    .team-2 .btn-team-roll { background: linear-gradient(135deg, #ea580c, #c2410c); box-shadow: 0 4px 18px rgba(234, 88, 12, 0.4); }
+    .btn-team-roll:hover:not(:disabled) { filter: brightness(1.1); }
+    .btn-team-roll:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    /* QUESTION VIEW */
+    .question-stage-view {
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+    }
+    .timer-container {
+      background: rgba(0, 0, 0, 0.35);
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      flex-shrink: 0;
+    }
+    .timer-header { display: flex; justify-content: space-between; align-items: center; font-size: 0.74rem; font-weight: 700; margin-bottom: 6px; gap: 8px; }
+    .cat-violet { color: #c4b5fd; }
+    .cat-cyan { color: #67e8f9; }
+    .cat-emerald { color: #6ee7b7; }
+    .timer-digits { font-weight: 800; color: #fff; flex-shrink: 0; }
+    .timer-digits.urgent { color: #f87171; animation: pulseUrgent 0.6s infinite alternate; }
+    @keyframes pulseUrgent { 0% { opacity: 1; } 100% { opacity: 0.5; } }
+    .timer-track { width: 100%; height: 6px; background: rgba(255, 255, 255, 0.1); border-radius: 999px; overflow: hidden; }
+    .timer-fill { height: 100%; background: linear-gradient(90deg, #10b981, #fbbf24); transition: width 1s linear; }
+    .timer-fill.urgent { background: #ef4444; }
+
+    .question-scroll-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-height: 0;
+      overflow-y: auto;
+      padding-right: 4px;
+      padding-bottom: 4px;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(148, 163, 184, 0.45) transparent;
+    }
+    .panel-q-text {
+      background: rgba(0, 0, 0, 0.3);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: #fff;
+      line-height: 1.4;
+    }
+    .panel-options-list { display: flex; flex-direction: column; gap: 6px; }
+    .panel-opt-btn {
+      width: 100%;
+      text-align: left;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      background: rgba(255, 255, 255, 0.05);
+      color: #e2e8f0;
+      font-size: 0.78rem;
+      line-height: 1.35;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      transition: background-color 0.15s, border-color 0.15s;
+    }
+    .panel-opt-btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.12); border-color: rgba(251, 191, 36, 0.7); }
+    .opt-tag {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.1);
+      color: #cbd5e1;
+      font-weight: 800;
+      font-size: 0.74rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .panel-opt-btn.correct { background: rgba(16, 185, 129, 0.25); border-color: #10b981; color: #a7f3d0; font-weight: 600; }
+    .panel-opt-btn.correct .opt-tag { background: #10b981; color: #fff; }
+    .panel-opt-btn.wrong { background: rgba(239, 68, 68, 0.25); border-color: #ef4444; color: #fecaca; font-weight: 600; }
+    .panel-opt-btn.wrong .opt-tag { background: #ef4444; color: #fff; }
+    .panel-opt-btn.dimmed { background: rgba(255, 255, 255, 0.03); border-color: rgba(255, 255, 255, 0.1); color: #94a3b8; opacity: 0.75; }
+
+    .panel-feedback-box {
+      display: none;
+      border-radius: 12px;
+      padding: 10px;
+      font-size: 0.75rem;
+      line-height: 1.45;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+    }
+    .panel-feedback-box.ok { background: rgba(6, 78, 59, 0.55); border-color: rgba(16, 185, 129, 0.45); color: #d1fae5; }
+    .panel-feedback-box.bad { background: rgba(69, 10, 10, 0.6); border-color: rgba(239, 68, 68, 0.45); color: #fee2e2; }
+
+    .btn-next-action {
+      display: none;
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: 12px;
+      border: none;
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #fff;
+      font-size: 0.86rem;
+      font-weight: 800;
+      cursor: pointer;
+      flex-shrink: 0;
+      box-shadow: 0 4px 15px rgba(16, 185, 129, 0.35);
+    }
+    .btn-next-action:hover { filter: brightness(1.1); }
+    .moving-badge {
+      display: none;
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: rgba(30, 41, 59, 0.8);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: #cbd5e1;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    /* BOARD */
+    .board-container {
+      display: flex;
+      flex-direction: column;
+      border-radius: 16px;
+      border: 1px solid rgba(245, 158, 11, 0.25);
+      background: rgba(13, 33, 58, 0.95);
+      padding: 10px;
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.4);
+      height: 100%;
+      min-height: 0;
+      overflow: hidden;
+    }
+    .board-sub-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 6px;
+      margin-bottom: 6px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      font-size: 0.72rem;
+      color: #94a3b8;
+      flex-shrink: 0;
+    }
+    .board-legend { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .legend-item { display: inline-flex; align-items: center; gap: 5px; }
+    .legend-dot { width: 8px; height: 8px; border-radius: 50%; }
+
+    .board-stage-wrapper {
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      display: flex;
+      overflow: hidden;
+    }
+    .board-stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 2px solid rgba(245, 158, 11, 0.35);
+      background: #091729;
+      box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.6);
+    }
+    .board-grid {
+      display: grid;
+      grid-template-columns: repeat(10, 1fr);
+      grid-template-rows: repeat(10, 1fr);
+      width: 100%;
+      height: 100%;
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+    }
+    .board-tile {
+      position: relative;
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 2px 4px;
+    }
+    .board-tile.even { background: var(--tile-light); }
+    .board-tile.odd { background: var(--tile-dark); }
+    .board-tile.start-tile { background: linear-gradient(135deg, #064e3b, #065f46); border-color: #10b981; }
+    .board-tile.goal-tile { background: radial-gradient(circle at center, #78350f, #451a03); border-color: #fbbf24; box-shadow: inset 0 0 15px rgba(245, 158, 11, 0.45); }
+    .tile-num { font-size: 0.82rem; font-weight: 700; color: rgba(255, 255, 255, 0.75); line-height: 1; }
+    .board-tile.start-tile .tile-num, .board-tile.goal-tile .tile-num { color: #fff; font-size: 0.95rem; font-weight: 800; }
+    .tile-tag { font-size: 0.52rem; font-weight: 700; text-transform: uppercase; line-height: 1.1; }
+    .tile-pill-ladder { font-size: 0.55rem; font-weight: 700; color: #a5f3fc; background: rgba(6, 182, 212, 0.2); border: 1px solid rgba(34, 211, 238, 0.5); border-radius: 4px; padding: 0 3px; line-height: 1.25; }
+    .tile-pill-snake { font-size: 0.55rem; font-weight: 700; color: #fecaca; background: rgba(239, 68, 68, 0.2); border: 1px solid rgba(248, 113, 113, 0.5); border-radius: 4px; padding: 0 3px; line-height: 1.25; }
+    .tile-flower { position: absolute; right: 3px; bottom: 1px; opacity: 0.2; font-size: 0.72rem; pointer-events: none; }
+
+    .board-svg-overlay { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; }
+    .tokens-overlay { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+    .token-base {
+      position: absolute;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 0.75rem;
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6), 0 0 10px rgba(255, 255, 255, 0.35);
+      transition: top 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), left 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+      z-index: 10;
+    }
+    .token-1 { background: radial-gradient(circle at 35% 35%, #93c5fd, #1d4ed8 70%, #1e3a8a 100%); border: 3px solid #bfdbfe; }
+    .token-2 { background: radial-gradient(circle at 35% 35%, #fdba74, #ea580c 70%, #9a3412 100%); border: 3px solid #ffedd5; }
+    .token-hopping { animation: hopBounce 0.24s ease-in-out infinite alternate; z-index: 20; }
+    @keyframes hopBounce { 0% { transform: translate(-50%, -50%) scale(1); } 100% { transform: translate(-50%, -76%) scale(1.18); } }
+    .token-backward { animation: backwardShake 0.22s ease-in-out infinite alternate; box-shadow: 0 0 18px rgba(239, 68, 68, 0.85), 0 4px 12px rgba(0, 0, 0, 0.65); z-index: 20; }
+    @keyframes backwardShake { 0% { transform: translate(-50%, -50%) scale(1) rotate(-8deg); } 100% { transform: translate(-50%, -62%) scale(1.1) rotate(8deg); } }
+    .token-climbing { box-shadow: 0 0 24px #38bdf8, 0 0 40px #0284c7; transition: top 1.05s cubic-bezier(0.25, 1, 0.5, 1), left 1.05s cubic-bezier(0.25, 1, 0.5, 1); z-index: 20; }
+    .token-sliding { box-shadow: 0 0 24px #ef4444, 0 0 40px #b91c1c; transition: top 1.05s cubic-bezier(0.25, 1, 0.5, 1), left 1.05s cubic-bezier(0.25, 1, 0.5, 1); z-index: 20; }
+
+    .event-banner {
+      position: absolute;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-16px);
+      z-index: 30;
+      pointer-events: none;
+      padding: 8px 16px;
+      border-radius: 12px;
+      background: rgba(8, 20, 38, 0.95);
+      border: 2px solid rgba(251, 191, 36, 0.9);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+      font-weight: 700;
+      font-size: 0.82rem;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+      opacity: 0;
+      transition: transform 0.3s ease, opacity 0.3s ease;
+    }
+    .event-banner.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .event-banner.penalty { border-color: rgba(248, 113, 113, 0.9); color: #fee2e2; }
+    .event-banner.ladder { border-color: rgba(34, 211, 238, 0.9); color: #ecfeff; }
+    .event-banner.snake { border-color: rgba(251, 113, 133, 0.9); color: #ffe4e6; }
+
+    /* MODALS */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(4, 10, 20, 0.85);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.show { display: flex; }
+    .modal-box {
+      background: #0d213a;
+      border: 2px solid rgba(245, 158, 11, 0.3);
+      border-radius: 18px;
+      width: 100%;
+      max-width: 520px;
+      padding: 26px;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
+    }
+    .start-logo {
+      width: 56px;
+      height: 56px;
+      margin: 0 auto 12px auto;
+      background: linear-gradient(135deg, #fbbf24, #b45309);
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #020617;
+      font-weight: 800;
+      font-size: 1.5rem;
+      box-shadow: 0 0 25px rgba(245, 158, 11, 0.45);
+    }
+    .team-setup-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 18px; text-align: left; }
+    .team-input-field {
+      width: 100%;
+      background: rgba(0, 0, 0, 0.4);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: #fff;
+      outline: none;
+    }
+    .btn-primary-gold {
+      width: 100%;
+      padding: 12px 16px;
+      border-radius: 12px;
+      border: none;
+      background: linear-gradient(135deg, #fbbf24, #d97706);
+      color: #020617;
+      font-size: 0.95rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .btn-secondary-glass {
+      width: 100%;
+      margin-top: 10px;
+      padding: 10px 16px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: #fff;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .stats-table { width: 100%; border-collapse: collapse; margin: 16px 0; text-align: left; font-size: 0.82rem; }
+    .stats-table th { background: rgba(0, 0, 0, 0.35); color: #94a3b8; font-size: 0.68rem; text-transform: uppercase; padding: 10px 8px; }
+    .stats-table td { padding: 10px 8px; border-top: 1px solid rgba(255, 255, 255, 0.1); }
+    #confettiCanvas { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 60; }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <header class="game-header">
+      <div class="brand-group">
+        <div class="brand-icon">🌍</div>
+        <div style="min-width:0;">
+          <div class="brand-title">CAPITAL CITIES <span>Snakes &amp; Ladders</span></div>
+          <div class="brand-sub">100 Questions · 100 Spaces · Wrong Answer Penalty: -1 to -6 Steps</div>
+        </div>
+      </div>
+
+      <div class="header-controls">
+        <button type="button" class="btn-header icon-only" id="btnSoundToggle" title="Mute/Unmute Audio">🔊</button>
+        <button type="button" class="btn-header" id="btnHowToPlay">Rules</button>
+        <button type="button" class="btn-header" id="btnRestart"><span class="btn-label-sm-hide">Restart</span><span style="display:none">↻</span></button>
+        <button type="button" class="btn-header icon-only" id="btnFullscreen" title="Toggle Fullscreen">⛶</button>
+      </div>
+    </header>
+
+    <main class="game-content">
+      <!-- LEFT: TEAM 1 -->
+      <section class="player-panel team-1">
+        <div class="panel-team-header">
+          <div class="team-avatar t1">1</div>
+          <div class="team-header-info">
+            <div class="team-header-name" id="t1HeaderName">Team Compass</div>
+            <div class="team-space-pill mono-nums" id="t1SpacePill">Space 1 / 100</div>
+          </div>
+        </div>
+        <div class="team-mini-stats">
+          <div><div class="mini-stat-label">Space</div><div class="mini-stat-val mono-nums" id="t1StatSpace">1</div></div>
+          <div><div class="mini-stat-label">Correct</div><div class="mini-stat-val mono-nums" id="t1StatCorrect">0</div></div>
+          <div><div class="mini-stat-label">Accuracy</div><div class="mini-stat-val mono-nums" id="t1StatAcc">0%</div></div>
+        </div>
+        <div class="panel-stage-box">
+          <div class="dice-stage-view" id="t1DiceStage">
+            <div class="dice-scene" id="t1DiceScene">
+              <div class="dice-cube" id="t1DiceCube">
+                <div class="dice-face face-1"><div></div><div></div><div></div><div></div><div class="dice-pip"></div><div></div><div></div><div></div><div></div></div>
+                <div class="dice-face face-2"><div class="dice-pip"></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div class="dice-pip"></div></div>
+                <div class="dice-face face-3"><div class="dice-pip"></div><div></div><div></div><div></div><div class="dice-pip"></div><div></div><div></div><div></div><div class="dice-pip"></div></div>
+                <div class="dice-face face-4"><div class="dice-pip"></div><div></div><div class="dice-pip"></div><div></div><div></div><div></div><div class="dice-pip"></div><div></div><div class="dice-pip"></div></div>
+                <div class="dice-face face-5"><div class="dice-pip"></div><div></div><div class="dice-pip"></div><div></div><div class="dice-pip"></div><div></div><div class="dice-pip"></div><div></div><div class="dice-pip"></div></div>
+                <div class="dice-face face-6"><div class="dice-pip"></div><div></div><div class="dice-pip"></div><div class="dice-pip"></div><div></div><div class="dice-pip"></div><div class="dice-pip"></div><div></div><div class="dice-pip"></div></div>
+              </div>
+            </div>
+            <p class="dice-prompt" id="t1DicePrompt">Ready to roll. Answer within 15s to advance — wrong answers step back 1–6 spaces.</p>
+            <button type="button" class="btn-team-roll" id="t1BtnRoll">Roll Dice</button>
+          </div>
+          <div class="question-stage-view" id="t1QuestionStage">
+            <div class="timer-container">
+              <div class="timer-header">
+                <span id="t1CatText" class="cat-cyan">Capital City</span>
+                <span id="t1TimerDigits" class="timer-digits mono-nums">15s</span>
+              </div>
+              <div class="timer-track"><div class="timer-fill" id="t1TimerFill" style="width:100%;"></div></div>
+            </div>
+            <div class="question-scroll-area">
+              <div class="panel-q-text" id="t1QuestionText"></div>
+              <div class="panel-options-list" id="t1OptionsList"></div>
+              <div class="panel-feedback-box" id="t1FeedbackBox"></div>
+            </div>
+            <div class="moving-badge" id="t1MovingBadge">Moving token on board...</div>
+            <button type="button" class="btn-next-action" id="t1BtnNext">Next Challenge ➔</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- CENTER: BOARD -->
+      <section class="board-container">
+        <div class="board-sub-header">
+          <div class="board-legend">
+            <span class="legend-item"><span class="legend-dot" style="background:#10b981;"></span><span>1 Start</span></span>
+            <span>·</span>
+            <span class="legend-item"><span class="legend-dot" style="background:#fbbf24;"></span><span>100 Capital</span></span>
+            <span>·</span>
+            <span class="legend-item"><span class="legend-dot" style="background:#22d3ee;"></span><span>10 Ladders</span></span>
+            <span>·</span>
+            <span class="legend-item"><span class="legend-dot" style="background:#ef4444;"></span><span>10 Snakes</span></span>
+          </div>
+          <div style="color:rgba(252,211,77,0.9);font-weight:600;">Wrong Answer: -1 to -6 Steps</div>
+        </div>
+
+        <div class="board-stage-wrapper">
+          <div class="board-stage">
+            <div class="board-grid" id="boardGrid"></div>
+            <svg class="board-svg-overlay" viewBox="0 0 1000 1000" preserveAspectRatio="none">
+              <defs>
+                <linearGradient id="ladderGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#fef08a"></stop>
+                  <stop offset="50%" stop-color="#d97706"></stop>
+                  <stop offset="100%" stop-color="#78350f"></stop>
+                </linearGradient>
+                <linearGradient id="snakeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#ef4444"></stop>
+                  <stop offset="35%" stop-color="#b91c1c"></stop>
+                  <stop offset="70%" stop-color="#15803d"></stop>
+                  <stop offset="100%" stop-color="#047857"></stop>
+                </linearGradient>
+              </defs>
+              <g id="laddersGroup"></g>
+              <g id="snakesGroup"></g>
+            </svg>
+            <div class="tokens-overlay">
+              <div class="token-base token-1" id="token1">T1</div>
+              <div class="token-base token-2" id="token2">T2</div>
+            </div>
+            <div class="event-banner" id="eventBanner">
+              <span id="eventIcon">✨</span>
+              <span id="eventText"></span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT: TEAM 2 -->
+      <section class="player-panel team-2">
+        <div class="panel-team-header">
+          <div class="team-avatar t2">2</div>
+          <div class="team-header-info">
+            <div class="team-header-name" id="t2HeaderName">Team Globe</div>
+            <div class="team-space-pill mono-nums" id="t2SpacePill">Space 1 / 100</div>
+          </div>
+        </div>
+        <div class="team-mini-stats">
+          <div><div class="mini-stat-label">Space</div><div class="mini-stat-val mono-nums" id="t2StatSpace">1</div></div>
+          <div><div class="mini-stat-label">Correct</div><div class="mini-stat-val mono-nums" id="t2StatCorrect">0</div></div>
+          <div><div class="mini-stat-label">Accuracy</div><div class="mini-stat-val mono-nums" id="t2StatAcc">0%</div></div>
+        </div>
+        <div class="panel-stage-box">
+          <div class="dice-stage-view" id="t2DiceStage">
+            <div class="dice-scene" id="t2DiceScene">
+              <div class="dice-cube" id="t2DiceCube">
+                <div class="dice-face face-1"><div></div><div></div><div></div><div></div><div class="dice-pip"></div><div></div><div></div><div></div><div></div></div>
+                <div class="dice-face face-2"><div class="dice-pip"></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div class="dice-pip"></div></div>
+                <div class="dice-face face-3"><div class="dice-pip"></div><div></div><div></div><div></div><div class="dice-pip"></div><div></div><div></div><div></div><div class="dice-pip"></div></div>
+                <div class="dice-face face-4"><div class="dice-pip"></div><div></div><div class="dice-pip"></div><div></div><div></div><div></div><div class="dice-pip"></div><div></div><div class="dice-pip"></div></div>
+                <div class="dice-face face-5"><div class="dice-pip"></div><div></div><div class="dice-pip"></div><div></div><div class="dice-pip"></div><div></div><div class="dice-pip"></div><div></div><div class="dice-pip"></div></div>
+                <div class="dice-face face-6"><div class="dice-pip"></div><div></div><div class="dice-pip"></div><div class="dice-pip"></div><div></div><div class="dice-pip"></div><div class="dice-pip"></div><div></div><div class="dice-pip"></div></div>
+              </div>
+            </div>
+            <p class="dice-prompt" id="t2DicePrompt">Ready to roll. Answer within 15s to advance — wrong answers step back 1–6 spaces.</p>
+            <button type="button" class="btn-team-roll" id="t2BtnRoll">Roll Dice</button>
+          </div>
+          <div class="question-stage-view" id="t2QuestionStage">
+            <div class="timer-container">
+              <div class="timer-header">
+                <span id="t2CatText" class="cat-cyan">Capital City</span>
+                <span id="t2TimerDigits" class="timer-digits mono-nums">15s</span>
+              </div>
+              <div class="timer-track"><div class="timer-fill" id="t2TimerFill" style="width:100%;"></div></div>
+            </div>
+            <div class="question-scroll-area">
+              <div class="panel-q-text" id="t2QuestionText"></div>
+              <div class="panel-options-list" id="t2OptionsList"></div>
+              <div class="panel-feedback-box" id="t2FeedbackBox"></div>
+            </div>
+            <div class="moving-badge" id="t2MovingBadge">Moving token on board...</div>
+            <button type="button" class="btn-next-action" id="t2BtnNext">Next Challenge ➔</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- START MODAL -->
+    <div class="modal-backdrop show" id="startModal">
+      <div class="modal-box">
+        <div class="start-logo">🌍</div>
+        <h1 style="font-size:1.75rem;font-weight:800;color:#fff;">CAPITAL CITIES</h1>
+        <p style="font-size:0.8rem;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#fcd34d;margin:4px 0 8px 0;">Snakes &amp; Ladders Challenge</p>
+        <p style="font-size:0.82rem;color:#cbd5e1;line-height:1.5;margin-bottom:18px;">
+          Name the capitals of the world across 100 questions in a simultaneous 2-team race to Space 100. Wrong answers automatically step your token backward 1–6 spaces!
+        </p>
+        <div class="team-setup-grid">
+          <div>
+            <label for="inputTeam1" style="display:block;font-size:0.7rem;font-weight:700;text-transform:uppercase;color:#93c5fd;margin-bottom:4px;">Team 1 Name (Left)</label>
+            <input id="inputTeam1" type="text" maxlength="20" value="Team Compass" class="team-input-field">
+          </div>
+          <div>
+            <label for="inputTeam2" style="display:block;font-size:0.7rem;font-weight:700;text-transform:uppercase;color:#fdba74;margin-bottom:4px;">Team 2 Name (Right)</label>
+            <input id="inputTeam2" type="text" maxlength="20" value="Team Globe" class="team-input-field">
+          </div>
+        </div>
+        <button type="button" class="btn-primary-gold" id="btnStartGame">Start Real-Time Race</button>
+        <button type="button" class="btn-secondary-glass" id="btnStartHowToPlay">View Rules &amp; Controls</button>
+      </div>
+    </div>
+
+    <!-- RULES MODAL -->
+    <div class="modal-backdrop" id="howToPlayModal">
+      <div class="modal-box" style="text-align:left;">
+        <h2 style="font-size:1.15rem;font-weight:800;color:#fff;margin-bottom:12px;">Simultaneous 2-Player Game Rules</h2>
+        <p style="font-size:0.84rem;color:#cbd5e1;line-height:1.55;margin-bottom:10px;">
+          Both teams play concurrently without waiting for turns. Team 1 controls the left console and Team 2 controls the right console.
+        </p>
+        <ul style="margin-left:18px;font-size:0.82rem;line-height:1.6;color:#cbd5e1;display:flex;flex-direction:column;gap:8px;margin-bottom:16px;">
+          <li><strong style="color:#fff;">15-Second Timer:</strong> Answer each capital city question before the countdown reaches zero.</li>
+          <li><strong style="color:#6ee7b7;">Correct Answer:</strong> Advance forward by the dice number. Landing on a ladder climbs up; landing on a snake slides down.</li>
+          <li><strong style="color:#fca5a5;">Wrong Answer or Timeout Penalty:</strong> Answering incorrectly or running out of time automatically walks your token backward <strong style="color:#fcd34d;">1–6 spaces</strong> (clamped at Space 1). If you step back onto a snake's head, you slide down it too!</li>
+          <li><strong style="color:#fcd34d;">Winning Condition:</strong> First team to land exactly on Space 100 wins! Overshooting keeps your token in place.</li>
+        </ul>
+        <button type="button" class="btn-primary-gold" id="btnCloseHowToPlay">Got It</button>
+      </div>
+    </div>
+
+    <!-- VICTORY MODAL -->
+    <div class="modal-backdrop" id="victoryModal">
+      <div class="modal-box" style="max-width:560px;">
+        <div style="font-size:2.1rem;margin-bottom:4px;">🏆</div>
+        <h1 id="victoryWinnerTitle" style="font-size:1.5rem;font-weight:800;color:#fff;">Team Wins!</h1>
+        <p style="font-size:0.76rem;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#fcd34d;margin:4px 0 8px 0;">Reached the Capital on Space 100</p>
+        <table class="stats-table">
+          <thead>
+            <tr><th>Team</th><th>Final Space</th><th>Correct</th><th>Accuracy</th><th>Penalties</th></tr>
+          </thead>
+          <tbody class="mono-nums">
+            <tr>
+              <td id="vicT1Name" style="font-family:inherit;font-weight:700;color:#93c5fd;">Team 1</td>
+              <td id="vicT1Space">100</td>
+              <td id="vicT1Correct">0 / 0</td>
+              <td id="vicT1Acc">0%</td>
+              <td id="vicT1Pen">0</td>
+            </tr>
+            <tr>
+              <td id="vicT2Name" style="font-family:inherit;font-weight:700;color:#fdba74;">Team 2</td>
+              <td id="vicT2Space">1</td>
+              <td id="vicT2Correct">0 / 0</td>
+              <td id="vicT2Acc">0%</td>
+              <td id="vicT2Pen">0</td>
+            </tr>
+          </tbody>
+        </table>
+        <button type="button" class="btn-primary-gold" id="btnPlayAgain">Play Again</button>
+      </div>
+    </div>
+
+    <canvas id="confettiCanvas"></canvas>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const TOTAL_SPACES = 100;
+      const BACKWARD_SNAKES = true;   // wrong answer: stepping back onto a snake head slides you down
+      const BACKWARD_LADDERS = false; // set to true to let ladders lift you up after a wrong answer too
+      const LADDERS = {"4":25,"13":33,"21":42,"28":55,"37":58,"44":64,"51":72,"62":81,"71":91,"78":96};
+      const SNAKES = {"17":6,"31":9,"39":19,"48":26,"56":35,"67":46,"75":53,"86":66,"94":73,"98":79};
+      const QUESTION_BANK = [{"id": 1, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of Indonesia?", "options": ["Bandung", "Jakarta", "Surabaya", "Yogyakarta"], "correct": 1, "explanation": "Jakarta is the capital city of Indonesia."}, {"id": 2, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of Japan?", "options": ["Kyoto", "Osaka", "Tokyo", "Hiroshima"], "correct": 2, "explanation": "Tokyo is the capital city of Japan."}, {"id": 3, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of Australia?", "options": ["Sydney", "Melbourne", "Perth", "Canberra"], "correct": 3, "explanation": "Canberra is the capital city of Australia."}, {"id": 4, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of France?", "options": ["Paris", "Lyon", "Marseille", "Nice"], "correct": 0, "explanation": "Paris is the capital city of France."}, {"id": 5, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of Thailand?", "options": ["Phuket", "Bangkok", "Chiang Mai", "Pattaya"], "correct": 1, "explanation": "Bangkok is the capital city of Thailand."}, {"id": 6, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of the United Kingdom?", "options": ["Manchester", "Liverpool", "London", "Birmingham"], "correct": 2, "explanation": "London is the capital city of the United Kingdom."}, {"id": 7, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of South Korea?", "options": ["Busan", "Incheon", "Daegu", "Seoul"], "correct": 3, "explanation": "Seoul is the capital city of South Korea."}, {"id": 8, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of China?", "options": ["Beijing", "Shanghai", "Hong Kong", "Guangzhou"], "correct": 0, "explanation": "Beijing is the capital city of China."}, {"id": 9, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of the United States?", "options": ["New York", "Washington, D.C.", "Los Angeles", "Chicago"], "correct": 1, "explanation": "Washington, D.C. is the capital city of the United States."}, {"id": 10, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of Italy?", "options": ["Milan", "Venice", "Rome", "Florence"], "correct": 2, "explanation": "Rome is the capital city of Italy."}, {"id": 11, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of Germany?", "options": ["Munich", "Frankfurt", "Hamburg", "Berlin"], "correct": 3, "explanation": "Berlin is the capital city of Germany."}, {"id": 12, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of Malaysia?", "options": ["Kuala Lumpur", "Penang", "Johor Bahru", "Malacca"], "correct": 0, "explanation": "Kuala Lumpur is the capital city of Malaysia."}, {"id": 13, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of Singapore?", "options": ["Jurong", "Singapore", "Sentosa", "Woodlands"], "correct": 1, "explanation": "Singapore is a city-state, so the city of Singapore is its capital."}, {"id": 14, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of Vietnam?", "options": ["Ho Chi Minh City", "Da Nang", "Hanoi", "Hue"], "correct": 2, "explanation": "Hanoi is the capital city of Vietnam."}, {"id": 15, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of India?", "options": ["Mumbai", "Kolkata", "Chennai", "New Delhi"], "correct": 3, "explanation": "New Delhi is the capital city of India."}, {"id": 16, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of Spain?", "options": ["Madrid", "Barcelona", "Seville", "Valencia"], "correct": 0, "explanation": "Madrid is the capital city of Spain."}, {"id": 17, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of Russia?", "options": ["St. Petersburg", "Moscow", "Kazan", "Sochi"], "correct": 1, "explanation": "Moscow is the capital city of Russia."}, {"id": 18, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of Canada?", "options": ["Toronto", "Vancouver", "Ottawa", "Montreal"], "correct": 2, "explanation": "Ottawa is the capital city of Canada."}, {"id": 19, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of Brazil?", "options": ["Rio de Janeiro", "São Paulo", "Salvador", "Brasília"], "correct": 3, "explanation": "Brasília is the capital city of Brazil."}, {"id": 20, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of Egypt?", "options": ["Cairo", "Alexandria", "Giza", "Luxor"], "correct": 0, "explanation": "Cairo is the capital city of Egypt."}, {"id": 21, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of the Philippines?", "options": ["Cebu", "Manila", "Davao", "Quezon City"], "correct": 1, "explanation": "Manila is the capital city of the Philippines."}, {"id": 22, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of New Zealand?", "options": ["Auckland", "Christchurch", "Wellington", "Hamilton"], "correct": 2, "explanation": "Wellington is the capital city of New Zealand."}, {"id": 23, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of Greece?", "options": ["Sparta", "Thessaloniki", "Corinth", "Athens"], "correct": 3, "explanation": "Athens is the capital city of Greece."}, {"id": 24, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of Turkey?", "options": ["Ankara", "Istanbul", "Izmir", "Antalya"], "correct": 0, "explanation": "Ankara is the capital city of Turkey."}, {"id": 25, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of Mexico?", "options": ["Cancun", "Mexico City", "Guadalajara", "Monterrey"], "correct": 1, "explanation": "Mexico City is the capital city of Mexico."}, {"id": 26, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of Argentina?", "options": ["Córdoba", "Mendoza", "Buenos Aires", "Rosario"], "correct": 2, "explanation": "Buenos Aires is the capital city of Argentina."}, {"id": 27, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of Portugal?", "options": ["Porto", "Faro", "Coimbra", "Lisbon"], "correct": 3, "explanation": "Lisbon is the capital city of Portugal."}, {"id": 28, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of Switzerland?", "options": ["Bern", "Zurich", "Geneva", "Basel"], "correct": 0, "explanation": "Bern is the capital city of Switzerland."}, {"id": 29, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of Norway?", "options": ["Bergen", "Oslo", "Trondheim", "Stavanger"], "correct": 1, "explanation": "Oslo is the capital city of Norway."}, {"id": 30, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of Saudi Arabia?", "options": ["Jeddah", "Mecca", "Riyadh", "Medina"], "correct": 2, "explanation": "Riyadh is the capital city of Saudi Arabia."}, {"id": 31, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of the Netherlands?", "options": ["Rotterdam", "Utrecht", "The Hague", "Amsterdam"], "correct": 3, "explanation": "Amsterdam is the capital city of the Netherlands."}, {"id": 32, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of Belgium?", "options": ["Brussels", "Antwerp", "Bruges", "Ghent"], "correct": 0, "explanation": "Brussels is the capital city of Belgium."}, {"id": 33, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of Sweden?", "options": ["Gothenburg", "Stockholm", "Malmö", "Uppsala"], "correct": 1, "explanation": "Stockholm is the capital city of Sweden."}, {"id": 34, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of Denmark?", "options": ["Aarhus", "Odense", "Copenhagen", "Aalborg"], "correct": 2, "explanation": "Copenhagen is the capital city of Denmark."}, {"id": 35, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of Finland?", "options": ["Turku", "Tampere", "Oulu", "Helsinki"], "correct": 3, "explanation": "Helsinki is the capital city of Finland."}, {"id": 36, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of Ireland?", "options": ["Dublin", "Cork", "Galway", "Limerick"], "correct": 0, "explanation": "Dublin is the capital city of Ireland."}, {"id": 37, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of Poland?", "options": ["Kraków", "Warsaw", "Gdańsk", "Wrocław"], "correct": 1, "explanation": "Warsaw is the capital city of Poland."}, {"id": 38, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of Austria?", "options": ["Salzburg", "Graz", "Vienna", "Innsbruck"], "correct": 2, "explanation": "Vienna is the capital city of Austria."}, {"id": 39, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of Hungary?", "options": ["Debrecen", "Szeged", "Pécs", "Budapest"], "correct": 3, "explanation": "Budapest is the capital city of Hungary."}, {"id": 40, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of the Czech Republic?", "options": ["Prague", "Brno", "Ostrava", "Plzeň"], "correct": 0, "explanation": "Prague is the capital city of the Czech Republic."}, {"id": 41, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of Iceland?", "options": ["Akureyri", "Reykjavik", "Keflavik", "Selfoss"], "correct": 1, "explanation": "Reykjavik is the capital city of Iceland."}, {"id": 42, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of Pakistan?", "options": ["Lahore", "Karachi", "Islamabad", "Peshawar"], "correct": 2, "explanation": "Islamabad is the capital city of Pakistan."}, {"id": 43, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of Bangladesh?", "options": ["Chittagong", "Khulna", "Sylhet", "Dhaka"], "correct": 3, "explanation": "Dhaka is the capital city of Bangladesh."}, {"id": 44, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of Nepal?", "options": ["Kathmandu", "Pokhara", "Lalitpur", "Biratnagar"], "correct": 0, "explanation": "Kathmandu is the capital city of Nepal."}, {"id": 45, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of Sri Lanka?", "options": ["Colombo", "Sri Jayawardenepura Kotte", "Kandy", "Galle"], "correct": 1, "explanation": "Sri Jayawardenepura Kotte is the official legislative capital of Sri Lanka; Colombo is the largest city."}, {"id": 46, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of Myanmar?", "options": ["Yangon", "Mandalay", "Naypyidaw", "Bagan"], "correct": 2, "explanation": "Naypyidaw is the capital city of Myanmar."}, {"id": 47, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of Cambodia?", "options": ["Siem Reap", "Battambang", "Sihanoukville", "Phnom Penh"], "correct": 3, "explanation": "Phnom Penh is the capital city of Cambodia."}, {"id": 48, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of Laos?", "options": ["Vientiane", "Luang Prabang", "Pakse", "Savannakhet"], "correct": 0, "explanation": "Vientiane is the capital city of Laos."}, {"id": 49, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of Mongolia?", "options": ["Erdenet", "Ulaanbaatar", "Darkhan", "Khovd"], "correct": 1, "explanation": "Ulaanbaatar is the capital city of Mongolia."}, {"id": 50, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of Afghanistan?", "options": ["Herat", "Kandahar", "Kabul", "Mazar-i-Sharif"], "correct": 2, "explanation": "Kabul is the capital city of Afghanistan."}, {"id": 51, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of Iran?", "options": ["Isfahan", "Shiraz", "Tabriz", "Tehran"], "correct": 3, "explanation": "Tehran is the capital city of Iran."}, {"id": 52, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of Iraq?", "options": ["Baghdad", "Basra", "Mosul", "Erbil"], "correct": 0, "explanation": "Baghdad is the capital city of Iraq."}, {"id": 53, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of Qatar?", "options": ["Al Wakrah", "Doha", "Lusail", "Al Rayyan"], "correct": 1, "explanation": "Doha is the capital city of Qatar."}, {"id": 54, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of the United Arab Emirates?", "options": ["Dubai", "Sharjah", "Abu Dhabi", "Ajman"], "correct": 2, "explanation": "Abu Dhabi is the capital city of the United Arab Emirates."}, {"id": 55, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of Kenya?", "options": ["Mombasa", "Kisumu", "Nakuru", "Nairobi"], "correct": 3, "explanation": "Nairobi is the capital city of Kenya."}, {"id": 56, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of Nigeria?", "options": ["Abuja", "Lagos", "Kano", "Ibadan"], "correct": 0, "explanation": "Abuja is the capital city of Nigeria."}, {"id": 57, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of Ethiopia?", "options": ["Dire Dawa", "Addis Ababa", "Gondar", "Mekelle"], "correct": 1, "explanation": "Addis Ababa is the capital city of Ethiopia."}, {"id": 58, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of Morocco?", "options": ["Casablanca", "Marrakech", "Rabat", "Fez"], "correct": 2, "explanation": "Rabat is the capital city of Morocco."}, {"id": 59, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of Ghana?", "options": ["Kumasi", "Tamale", "Takoradi", "Accra"], "correct": 3, "explanation": "Accra is the capital city of Ghana."}, {"id": 60, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of Tanzania?", "options": ["Dodoma", "Dar es Salaam", "Arusha", "Mwanza"], "correct": 0, "explanation": "Dodoma is the capital city of Tanzania."}, {"id": 61, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of Peru?", "options": ["Cusco", "Lima", "Arequipa", "Trujillo"], "correct": 1, "explanation": "Lima is the capital city of Peru."}, {"id": 62, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of Chile?", "options": ["Valparaíso", "Concepción", "Santiago", "Antofagasta"], "correct": 2, "explanation": "Santiago is the capital city of Chile."}, {"id": 63, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of Colombia?", "options": ["Medellín", "Cali", "Cartagena", "Bogotá"], "correct": 3, "explanation": "Bogotá is the capital city of Colombia."}, {"id": 64, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of Venezuela?", "options": ["Caracas", "Maracaibo", "Valencia", "Mérida"], "correct": 0, "explanation": "Caracas is the capital city of Venezuela."}, {"id": 65, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of Cuba?", "options": ["Santiago de Cuba", "Havana", "Varadero", "Camagüey"], "correct": 1, "explanation": "Havana is the capital city of Cuba."}, {"id": 66, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of Jamaica?", "options": ["Montego Bay", "Ocho Rios", "Kingston", "Negril"], "correct": 2, "explanation": "Kingston is the capital city of Jamaica."}, {"id": 67, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of Costa Rica?", "options": ["Limón", "Liberia", "Cartago", "San José"], "correct": 3, "explanation": "San José is the capital city of Costa Rica."}, {"id": 68, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of Panama?", "options": ["Panama City", "Colón", "David", "Santiago"], "correct": 0, "explanation": "Panama City is the capital city of Panama."}, {"id": 69, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of Uruguay?", "options": ["Salto", "Montevideo", "Colonia", "Punta del Este"], "correct": 1, "explanation": "Montevideo is the capital city of Uruguay."}, {"id": 70, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of Ecuador?", "options": ["Guayaquil", "Cuenca", "Quito", "Loja"], "correct": 2, "explanation": "Quito is the capital city of Ecuador."}, {"id": 71, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of Bhutan?", "options": ["Paro", "Punakha", "Phuentsholing", "Thimphu"], "correct": 3, "explanation": "Thimphu is the capital city of Bhutan."}, {"id": 72, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of Brunei?", "options": ["Bandar Seri Begawan", "Kuala Belait", "Tutong", "Seria"], "correct": 0, "explanation": "Bandar Seri Begawan is the capital city of Brunei."}, {"id": 73, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of Timor-Leste?", "options": ["Baucau", "Dili", "Suai", "Maliana"], "correct": 1, "explanation": "Dili is the capital city of Timor-Leste."}, {"id": 74, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of Uzbekistan?", "options": ["Samarkand", "Bukhara", "Tashkent", "Khiva"], "correct": 2, "explanation": "Tashkent is the capital city of Uzbekistan."}, {"id": 75, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of Kazakhstan?", "options": ["Almaty", "Shymkent", "Karaganda", "Astana"], "correct": 3, "explanation": "Astana is the capital city of Kazakhstan."}, {"id": 76, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of Kyrgyzstan?", "options": ["Bishkek", "Osh", "Naryn", "Talas"], "correct": 0, "explanation": "Bishkek is the capital city of Kyrgyzstan."}, {"id": 77, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of Tajikistan?", "options": ["Khujand", "Dushanbe", "Kulob", "Bokhtar"], "correct": 1, "explanation": "Dushanbe is the capital city of Tajikistan."}, {"id": 78, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of Turkmenistan?", "options": ["Mary", "Turkmenabat", "Ashgabat", "Balkanabat"], "correct": 2, "explanation": "Ashgabat is the capital city of Turkmenistan."}, {"id": 79, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of Armenia?", "options": ["Gyumri", "Vanadzor", "Dilijan", "Yerevan"], "correct": 3, "explanation": "Yerevan is the capital city of Armenia."}, {"id": 80, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of Georgia?", "options": ["Tbilisi", "Batumi", "Kutaisi", "Gori"], "correct": 0, "explanation": "Tbilisi is the capital city of Georgia."}, {"id": 81, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of Azerbaijan?", "options": ["Ganja", "Baku", "Sheki", "Lankaran"], "correct": 1, "explanation": "Baku is the capital city of Azerbaijan."}, {"id": 82, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of Moldova?", "options": ["Bălți", "Tiraspol", "Chișinău", "Orhei"], "correct": 2, "explanation": "Chișinău is the capital city of Moldova."}, {"id": 83, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of Slovakia?", "options": ["Košice", "Žilina", "Nitra", "Bratislava"], "correct": 3, "explanation": "Bratislava is the capital city of Slovakia."}, {"id": 84, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of Slovenia?", "options": ["Ljubljana", "Maribor", "Celje", "Koper"], "correct": 0, "explanation": "Ljubljana is the capital city of Slovenia."}, {"id": 85, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of Croatia?", "options": ["Split", "Zagreb", "Dubrovnik", "Zadar"], "correct": 1, "explanation": "Zagreb is the capital city of Croatia."}, {"id": 86, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of Serbia?", "options": ["Novi Sad", "Niš", "Belgrade", "Subotica"], "correct": 2, "explanation": "Belgrade is the capital city of Serbia."}, {"id": 87, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of Albania?", "options": ["Durrës", "Vlorë", "Shkodër", "Tirana"], "correct": 3, "explanation": "Tirana is the capital city of Albania."}, {"id": 88, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of North Macedonia?", "options": ["Skopje", "Ohrid", "Bitola", "Tetovo"], "correct": 0, "explanation": "Skopje is the capital city of North Macedonia."}, {"id": 89, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of Montenegro?", "options": ["Kotor", "Podgorica", "Budva", "Cetinje"], "correct": 1, "explanation": "Podgorica is the capital city of Montenegro."}, {"id": 90, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of Bosnia and Herzegovina?", "options": ["Mostar", "Banja Luka", "Sarajevo", "Tuzla"], "correct": 2, "explanation": "Sarajevo is the capital city of Bosnia and Herzegovina."}, {"id": 91, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of Senegal?", "options": ["Thiès", "Saint-Louis", "Kaolack", "Dakar"], "correct": 3, "explanation": "Dakar is the capital city of Senegal."}, {"id": 92, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of Uganda?", "options": ["Kampala", "Entebbe", "Jinja", "Gulu"], "correct": 0, "explanation": "Kampala is the capital city of Uganda."}, {"id": 93, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of Rwanda?", "options": ["Butare", "Kigali", "Gisenyi", "Musanze"], "correct": 1, "explanation": "Kigali is the capital city of Rwanda."}, {"id": 94, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of Madagascar?", "options": ["Toamasina", "Mahajanga", "Antananarivo", "Fianarantsoa"], "correct": 2, "explanation": "Antananarivo is the capital city of Madagascar."}, {"id": 95, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of Zambia?", "options": ["Kitwe", "Ndola", "Livingstone", "Lusaka"], "correct": 3, "explanation": "Lusaka is the capital city of Zambia."}, {"id": 96, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of Zimbabwe?", "options": ["Harare", "Bulawayo", "Mutare", "Gweru"], "correct": 0, "explanation": "Harare is the capital city of Zimbabwe."}, {"id": 97, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of Botswana?", "options": ["Francistown", "Gaborone", "Maun", "Serowe"], "correct": 1, "explanation": "Gaborone is the capital city of Botswana."}, {"id": 98, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of Namibia?", "options": ["Swakopmund", "Walvis Bay", "Windhoek", "Oshakati"], "correct": 2, "explanation": "Windhoek is the capital city of Namibia."}, {"id": 99, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of Mozambique?", "options": ["Beira", "Nampula", "Pemba", "Maputo"], "correct": 3, "explanation": "Maputo is the capital city of Mozambique."}, {"id": 100, "category": "CAPITAL CITIES", "catLabel": "Capital City", "accentTone": "cyan", "question": "What is the capital city of Papua New Guinea?", "options": ["Port Moresby", "Lae", "Madang", "Mount Hagen"], "correct": 0, "explanation": "Port Moresby is the capital city of Papua New Guinea."}];
+
+      const DICE_TRANSFORMS = {
+        1: "rotateX(0deg) rotateY(0deg)",
+        2: "rotateX(-90deg) rotateY(0deg)",
+        3: "rotateX(0deg) rotateY(-90deg)",
+        4: "rotateX(0deg) rotateY(90deg)",
+        5: "rotateX(90deg) rotateY(0deg)",
+        6: "rotateX(180deg) rotateY(0deg)"
+      };
+
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const el = (id) => document.getElementById(id);
+
+      // Audio Synthesizer
+      const sound = {
+        ctx: null,
+        enabled: true,
+        init() {
+          try {
+            if (!this.ctx) {
+              const AC = window.AudioContext || window.webkitAudioContext;
+              if (AC) this.ctx = new AC();
+            }
+            if (this.ctx && this.ctx.state === "suspended") this.ctx.resume().catch(() => {});
+          } catch (e) {}
+        },
+        tone(f1, f2, dur, type, vol) {
+          if (!this.enabled) return;
+          this.init();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type || "sine";
+          osc.frequency.setValueAtTime(f1, now);
+          if (f2) osc.frequency.exponentialRampToValueAtTime(f2, now + dur);
+          gain.gain.setValueAtTime(vol || 0.16, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + dur + 0.02);
+        },
+        playDiceRoll() {
+          if (!this.enabled) return;
+          this.init();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          for (let i = 0; i < 6; i++) {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(260 + Math.random() * 220, now + i * 0.08);
+            gain.gain.setValueAtTime(0.12, now + i * 0.08);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.06);
+            osc.connect(gain); gain.connect(this.ctx.destination);
+            osc.start(now + i * 0.08); osc.stop(now + i * 0.08 + 0.07);
+          }
+        },
+        playTick() { this.tone(880, null, 0.05, "sine", 0.18); },
+        playHop() { this.tone(440, 680, 0.11, "sine", 0.18); },
+        playBackwardHop() { this.tone(360, 190, 0.13, "triangle", 0.16); },
+        playCorrect() {
+          if (!this.enabled) return;
+          this.init();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(f, now + i * 0.08);
+            gain.gain.setValueAtTime(0.2, now + i * 0.08);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.35);
+            osc.connect(gain); gain.connect(this.ctx.destination);
+            osc.start(now + i * 0.08); osc.stop(now + i * 0.08 + 0.36);
+          });
+        },
+        playIncorrect() { this.tone(220, 120, 0.34, "sawtooth", 0.16); },
+        playLadder() {
+          if (!this.enabled) return;
+          this.init();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          [330, 392, 494, 587, 659, 784, 988].forEach((f, i) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(f, now + i * 0.09);
+            gain.gain.setValueAtTime(0.18, now + i * 0.09);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.09 + 0.25);
+            osc.connect(gain); gain.connect(this.ctx.destination);
+            osc.start(now + i * 0.09); osc.stop(now + i * 0.09 + 0.28);
+          });
+        },
+        playSnake() { this.tone(650, 140, 0.72, "triangle", 0.22); },
+        playVictory() { this.tone(82.4, null, 3.0, "sine", 0.45); }
+      };
+
+      function getSpaceCenterPct(spaceNum) {
+        const row = Math.floor((spaceNum - 1) / 10);
+        const indexInRow = (spaceNum - 1) % 10;
+        const col = row % 2 === 0 ? indexInRow : 9 - indexInRow;
+        return { xPct: (col + 0.5) * 10, yPct: ((9 - row) + 0.5) * 10 };
+      }
+
+      let pool = [];
+      function refillPool() {
+        pool = QUESTION_BANK.slice();
+        for (let i = pool.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const tmp = pool[i]; pool[i] = pool[j]; pool[j] = tmp;
+        }
+      }
+      function popQuestion() {
+        if (!pool.length) refillPool();
+        return pool.pop();
+      }
+
+      let sessionId = 1;
+      let gameActive = false;
+      let confettiActive = false;
+      let bannerTimer = null;
+
+      const teams = {
+        1: { id: 1, name: "Team Compass", space: 1, correct: 0, total: 0, penalties: 0, phase: "IDLE", dice: 1, q: null, timeLeft: 15, timer: null },
+        2: { id: 2, name: "Team Globe", space: 1, correct: 0, total: 0, penalties: 0, phase: "IDLE", dice: 1, q: null, timeLeft: 15, timer: null }
+      };
+
+      function buildBoard() {
+        const grid = el("boardGrid");
+        grid.innerHTML = "";
+        for (let rv = 9; rv >= 0; rv--) {
+          const isEvenRow = rv % 2 === 0;
+          for (let cv = 0; cv < 10; cv++) {
+            const idx = isEvenRow ? cv : 9 - cv;
+            const s = rv * 10 + idx + 1;
+            const tile = document.createElement("div");
+            let cls = "board-tile " + (s % 2 === 0 ? "even" : "odd");
+            if (s === 1) cls += " start-tile";
+            else if (s === TOTAL_SPACES) cls += " goal-tile";
+            tile.className = cls;
+
+            let badge = "";
+            if (s === 1) badge = '<span class="tile-tag" style="color:#a7f3d0;">Start</span>';
+            else if (s === TOTAL_SPACES) badge = '<span class="tile-tag" style="color:#fde68a;">Capital</span>';
+            else if (LADDERS[s]) badge = '<span class="tile-pill-ladder mono-nums">↑' + LADDERS[s] + '</span>';
+            else if (SNAKES[s]) badge = '<span class="tile-pill-snake mono-nums">↓' + SNAKES[s] + '</span>';
+
+            const flower = (s % 5 === 0 && s !== TOTAL_SPACES) ? '<span class="tile-flower">✿</span>' : '';
+            tile.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:flex-start;width:100%;gap:2px;"><span class="tile-num mono-nums">' + s + '</span>' + badge + '</div>' + flower;
+            grid.appendChild(tile);
+          }
+        }
+
+        const lg = el("laddersGroup"), sg = el("snakesGroup");
+        lg.innerHTML = ""; sg.innerHTML = "";
+        const toSvg = (s) => { const c = getSpaceCenterPct(s); return { x: c.xPct * 10, y: c.yPct * 10 }; };
+
+        Object.entries(LADDERS).forEach(([a, b]) => {
+          const p1 = toSvg(+a), p2 = toSvg(b);
+          const dx = p2.x - p1.x, dy = p2.y - p1.y, dist = Math.hypot(dx, dy);
+          const nx = (-dy / dist) * 11, ny = (dx / dist) * 11;
+          const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+          [1, -1].forEach((sign) => {
+            const l = document.createElementNS("http://www.w3.org/2000/svg", "line");
+            l.setAttribute("x1", p1.x + nx * sign); l.setAttribute("y1", p1.y + ny * sign);
+            l.setAttribute("x2", p2.x + nx * sign); l.setAttribute("y2", p2.y + ny * sign);
+            l.setAttribute("stroke", "#f5b638"); l.setAttribute("stroke-width", "4");
+            l.setAttribute("stroke-linecap", "round");
+            g.appendChild(l);
+          });
+          const rungs = Math.max(3, Math.floor(dist / 30));
+          for (let i = 1; i < rungs; i++) {
+            const t = i / rungs, rx = p1.x + dx * t, ry = p1.y + dy * t;
+            const r = document.createElementNS("http://www.w3.org/2000/svg", "line");
+            r.setAttribute("x1", rx + nx); r.setAttribute("y1", ry + ny);
+            r.setAttribute("x2", rx - nx); r.setAttribute("y2", ry - ny);
+            r.setAttribute("stroke", "#fef08a"); r.setAttribute("stroke-width", "3");
+            r.setAttribute("stroke-linecap", "round");
+            g.appendChild(r);
+          }
+          lg.appendChild(g);
+        });
+
+        Object.entries(SNAKES).forEach(([a, b]) => {
+          const ph = toSvg(+a), pt = toSvg(b);
+          const dx = pt.x - ph.x, dy = pt.y - ph.y, dist = Math.hypot(dx, dy);
+          const nx = (-dy / dist) * 20, ny = (dx / dist) * 20;
+          const d = "M " + ph.x + " " + ph.y + " C " + (ph.x + dx * 0.33 + nx) + " " + (ph.y + dy * 0.33 + ny) + ", " + (ph.x + dx * 0.66 - nx) + " " + (ph.y + dy * 0.66 - ny) + ", " + pt.x + " " + pt.y;
+          const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+          const body = document.createElementNS("http://www.w3.org/2000/svg", "path");
+          body.setAttribute("d", d); body.setAttribute("fill", "none"); body.setAttribute("stroke", "url(#snakeGrad)");
+          body.setAttribute("stroke-width", "7.5"); body.setAttribute("stroke-linecap", "round");
+          g.appendChild(body);
+          const scales = document.createElementNS("http://www.w3.org/2000/svg", "path");
+          scales.setAttribute("d", d); scales.setAttribute("fill", "none"); scales.setAttribute("stroke", "#fef08a");
+          scales.setAttribute("stroke-width", "2"); scales.setAttribute("stroke-dasharray", "3,5"); scales.setAttribute("stroke-linecap", "round");
+          g.appendChild(scales);
+          const head = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+          head.setAttribute("cx", ph.x); head.setAttribute("cy", ph.y); head.setAttribute("r", "8.5");
+          head.setAttribute("fill", "#dc2626"); head.setAttribute("stroke", "#fef08a"); head.setAttribute("stroke-width", "2");
+          g.appendChild(head);
+          const eye = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+          eye.setAttribute("cx", ph.x); eye.setAttribute("cy", ph.y - 2); eye.setAttribute("r", "1.5"); eye.setAttribute("fill", "#ffffff");
+          g.appendChild(eye);
+          const tail = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+          tail.setAttribute("cx", pt.x); tail.setAttribute("cy", pt.y); tail.setAttribute("r", "4"); tail.setAttribute("fill", "#15803d");
+          g.appendChild(tail);
+          sg.appendChild(g);
+        });
+      }
+
+      function updateTokens() {
+        const p1 = getSpaceCenterPct(teams[1].space);
+        const p2 = getSpaceCenterPct(teams[2].space);
+        const same = teams[1].space === teams[2].space;
+        el("token1").style.left = "calc(" + p1.xPct + "% + " + (same ? -13 : 0) + "px)";
+        el("token1").style.top = p1.yPct + "%";
+        el("token2").style.left = "calc(" + p2.xPct + "% + " + (same ? 13 : 0) + "px)";
+        el("token2").style.top = p2.yPct + "%";
+      }
+
+      function updateStats(id) {
+        const t = teams[id], p = "t" + id;
+        el(p + "SpacePill").textContent = "Space " + t.space + " / " + TOTAL_SPACES;
+        el(p + "StatSpace").textContent = String(t.space);
+        el(p + "StatCorrect").textContent = String(t.correct);
+        el(p + "StatAcc").textContent = t.total ? Math.round((t.correct / t.total) * 100) + "%" : "0%";
+      }
+
+      function showBanner(text, icon, tone) {
+        const b = el("eventBanner");
+        el("eventIcon").textContent = icon || "✨";
+        el("eventText").textContent = text;
+        b.className = "event-banner show " + (tone || "");
+        if (bannerTimer) clearTimeout(bannerTimer);
+        bannerTimer = setTimeout(() => b.classList.remove("show"), 2800);
+      }
+
+      function setTokenMotion(id, cls) {
+        const tok = el("token" + id);
+        tok.className = "token-base token-" + id + (cls ? " " + cls : "");
+      }
+
+      async function rollDice(id) {
+        const t = teams[id], p = "t" + id;
+        sound.init();
+        el("startModal").classList.remove("show");
+        gameActive = true;
+        if (t.phase === "ROLLING" || t.phase === "MOVING") return;
+
+        const mySession = sessionId;
+        if (t.timer) { clearInterval(t.timer); t.timer = null; }
+        t.phase = "ROLLING";
+        el(p + "BtnRoll").disabled = true;
+        el(p + "DicePrompt").textContent = "Rolling dice...";
+        el(p + "DiceCube").classList.add("rolling");
+        sound.playDiceRoll();
+
+        await wait(620);
+        if (sessionId !== mySession || !gameActive) return;
+
+        t.dice = Math.floor(Math.random() * 6) + 1;
+        el(p + "DiceCube").classList.remove("rolling");
+        el(p + "DiceCube").style.transform = DICE_TRANSFORMS[t.dice];
+
+        await wait(480);
+        if (sessionId !== mySession || !gameActive) return;
+
+        presentQuestion(id, mySession);
+      }
+
+      function presentQuestion(id, mySession) {
+        const t = teams[id], p = "t" + id;
+        t.q = popQuestion();
+        t.phase = "QUESTION";
+        t.timeLeft = 15;
+
+        el(p + "DiceStage").style.display = "none";
+        el(p + "QuestionStage").style.display = "flex";
+        el(p + "MovingBadge").style.display = "none";
+        el(p + "BtnNext").style.display = "none";
+        el(p + "FeedbackBox").style.display = "none";
+
+        const catEl = el(p + "CatText");
+        catEl.className = "cat-" + t.q.accentTone;
+        catEl.innerHTML = t.q.catLabel + ' <span style="color:#64748b;margin:0 4px;">·</span> <span style="color:#cbd5e1;" class="mono-nums">Rolled ' + t.dice + '</span>';
+
+        el(p + "QuestionText").textContent = t.q.question;
+
+        const list = el(p + "OptionsList");
+        list.innerHTML = "";
+        const letters = ["A", "B", "C", "D"];
+        t.q.options.forEach((optText, idx) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "panel-opt-btn";
+          btn.innerHTML = '<span class="opt-tag">' + letters[idx] + '</span><span style="flex:1;">' + optText + '</span>';
+          btn.onclick = () => handleAnswer(id, idx);
+          list.appendChild(btn);
+        });
+
+        el(p + "TimerDigits").textContent = "15s";
+        el(p + "TimerDigits").classList.remove("urgent");
+        el(p + "TimerFill").style.width = "100%";
+        el(p + "TimerFill").classList.remove("urgent");
+
+        if (t.timer) clearInterval(t.timer);
+        t.timer = setInterval(() => {
+          if (!gameActive || sessionId !== mySession || t.phase !== "QUESTION") {
+            clearInterval(t.timer);
+            return;
+          }
+          t.timeLeft--;
+          el(p + "TimerDigits").textContent = t.timeLeft + "s";
+          el(p + "TimerFill").style.width = Math.max(0, (t.timeLeft / 15) * 100) + "%";
+          if (t.timeLeft <= 5 && t.timeLeft > 0) {
+            el(p + "TimerDigits").classList.add("urgent");
+            el(p + "TimerFill").classList.add("urgent");
+            sound.playTick();
+          }
+          if (t.timeLeft <= 0) {
+            clearInterval(t.timer);
+            t.timer = null;
+            handleAnswer(id, -1);
+          }
+        }, 1000);
+      }
+
+      async function handleAnswer(id, selectedIdx) {
+        const t = teams[id], p = "t" + id;
+        const mySession = sessionId;
+        if (t.phase !== "QUESTION" || !t.q) return;
+
+        if (t.timer) { clearInterval(t.timer); t.timer = null; }
+        t.total++;
+
+        const isTimeout = selectedIdx === -1;
+        const isCorrect = !isTimeout && selectedIdx === t.q.correct;
+        if (isCorrect) t.correct++;
+        else t.penalties++;
+        updateStats(id);
+
+        Array.from(el(p + "OptionsList").children).forEach((btn, idx) => {
+          btn.disabled = true;
+          if (idx === t.q.correct) btn.classList.add("correct");
+          else if (idx === selectedIdx) btn.classList.add("wrong");
+          else btn.classList.add("dimmed");
+        });
+
+        const fb = el(p + "FeedbackBox");
+        fb.style.display = "block";
+
+        if (isCorrect) {
+          sound.playCorrect();
+          fb.className = "panel-feedback-box ok";
+          fb.innerHTML = '<div style="display:flex;justify-content:space-between;font-weight:800;color:#6ee7b7;margin-bottom:4px;"><span>✓ Correct</span><span class="mono-nums">+' + t.dice + ' steps</span></div><div>' + t.q.explanation + '</div>';
+
+          const startSpace = t.space;
+          const targetSpace = startSpace + t.dice;
+          if (targetSpace > TOTAL_SPACES) {
+            showBanner(t.name + " rolled " + t.dice + " — exact roll needed for Space 100", "⚠️", "");
+            t.phase = "FINISHED";
+            el(p + "BtnNext").style.display = "block";
+            return;
+          }
+
+          t.phase = "MOVING";
+          el(p + "MovingBadge").style.display = "block";
+          setTokenMotion(id, "token-hopping");
+          for (let s = 1; s <= t.dice; s++) {
+            if (sessionId !== mySession) return;
+            t.space = startSpace + s;
+            updateTokens();
+            updateStats(id);
+            sound.playHop();
+            await wait(220);
+          }
+          if (sessionId !== mySession) return;
+          setTokenMotion(id, "");
+          await wait(140);
+          if (sessionId !== mySession) return;
+
+          if (LADDERS[t.space]) {
+            const top = LADDERS[t.space];
+            showBanner(t.name + " climbed a ladder to Space " + top, "🪜", "ladder");
+            sound.playLadder();
+            setTokenMotion(id, "token-climbing");
+            await wait(180);
+            if (sessionId !== mySession) return;
+            t.space = top;
+            updateTokens();
+            updateStats(id);
+            await wait(980);
+            if (sessionId !== mySession) return;
+            setTokenMotion(id, "");
+          } else if (SNAKES[t.space]) {
+            const tail = SNAKES[t.space];
+            showBanner(t.name + " slid down a snake to Space " + tail, "🐍", "snake");
+            sound.playSnake();
+            setTokenMotion(id, "token-sliding");
+            await wait(180);
+            if (sessionId !== mySession) return;
+            t.space = tail;
+            updateTokens();
+            updateStats(id);
+            await wait(980);
+            if (sessionId !== mySession) return;
+            setTokenMotion(id, "");
+          }
+
+          el(p + "MovingBadge").style.display = "none";
+          if (t.space === TOTAL_SPACES) {
+            triggerVictory(id);
+            return;
+          }
+          t.phase = "FINISHED";
+          el(p + "BtnNext").style.display = "block";
+        } else {
+          sound.playIncorrect();
+          const penaltySteps = Math.floor(Math.random() * 6) + 1;
+          const startSpace = t.space;
+          const targetSpace = Math.max(1, startSpace - penaltySteps);
+          const actualBack = startSpace - targetSpace;
+
+          fb.className = "panel-feedback-box bad";
+          const label = isTimeout ? "Time's Up" : "Incorrect";
+          const moveLine = startSpace === 1
+            ? "Already at Space 1 (Start)"
+            : "Walking back: Space " + startSpace + " → Space " + targetSpace;
+          fb.innerHTML =
+            '<div style="display:flex;justify-content:space-between;font-weight:800;color:#fca5a5;margin-bottom:4px;"><span>✗ ' + label + '</span><span class="mono-nums" style="color:#fcd34d;">← -' + penaltySteps + (penaltySteps === 1 ? ' step' : ' steps') + '</span></div>' +
+            '<div class="mono-nums" style="font-size:0.7rem;font-weight:600;color:#fecaca;margin-bottom:4px;">' + moveLine + '</div>' +
+            '<div>' + t.q.explanation + '</div>';
+
+          if (actualBack === 0) {
+            showBanner(t.name + " missed (-" + penaltySteps + ") — already at Space 1", "↩️", "penalty");
+            t.phase = "FINISHED";
+            el(p + "BtnNext").style.display = "block";
+            return;
+          }
+
+          showBanner(t.name + (isTimeout ? " timed out" : " answered wrong") + "! Stepping back " + penaltySteps + (penaltySteps === 1 ? " space" : " spaces") + " (" + startSpace + " → " + targetSpace + ")", "↩️", "penalty");
+          t.phase = "MOVING";
+          el(p + "MovingBadge").style.display = "block";
+
+          await wait(240);
+          if (sessionId !== mySession) return;
+
+          setTokenMotion(id, "token-backward");
+          for (let s = 1; s <= actualBack; s++) {
+            if (sessionId !== mySession) return;
+            t.space = startSpace - s;
+            updateTokens();
+            updateStats(id);
+            sound.playBackwardHop();
+            await wait(250);
+          }
+          if (sessionId !== mySession) return;
+          setTokenMotion(id, "");
+          await wait(140);
+          if (sessionId !== mySession) return;
+
+          // Snakes (and optionally ladders) also work when stepping back after a wrong answer
+          if (BACKWARD_LADDERS && LADDERS[t.space]) {
+            const top = LADDERS[t.space];
+            showBanner(t.name + " got lucky and climbed a ladder to Space " + top + "!", "🪜", "ladder");
+            sound.playLadder();
+            setTokenMotion(id, "token-climbing");
+            await wait(180);
+            if (sessionId !== mySession) return;
+            t.space = top;
+            updateTokens();
+            updateStats(id);
+            await wait(980);
+            if (sessionId !== mySession) return;
+            setTokenMotion(id, "");
+          } else if (BACKWARD_SNAKES && SNAKES[t.space]) {
+            const tail = SNAKES[t.space];
+            showBanner(t.name + " stepped back onto a snake and slid down to Space " + tail + "!", "🐍", "snake");
+            sound.playSnake();
+            setTokenMotion(id, "token-sliding");
+            await wait(180);
+            if (sessionId !== mySession) return;
+            t.space = tail;
+            updateTokens();
+            updateStats(id);
+            await wait(980);
+            if (sessionId !== mySession) return;
+            setTokenMotion(id, "");
+          }
+
+          el(p + "MovingBadge").style.display = "none";
+          t.phase = "FINISHED";
+          el(p + "BtnNext").style.display = "block";
+        }
+      }
+
+      function nextChallenge(id) {
+        const t = teams[id], p = "t" + id;
+        if (t.timer) { clearInterval(t.timer); t.timer = null; }
+        setTokenMotion(id, "");
+        t.phase = "IDLE";
+        el(p + "QuestionStage").style.display = "none";
+        el(p + "DiceStage").style.display = "flex";
+        el(p + "BtnRoll").disabled = false;
+        el(p + "DicePrompt").textContent = "Ready to roll. Answer within 15s to advance — wrong answers step back 1–6 spaces.";
+      }
+
+      function startConfetti() {
+        confettiActive = true;
+        const canvas = el("confettiCanvas");
+        const ctx = canvas.getContext("2d");
+        const scale = window.innerWidth > 1600 ? 0.5 : 1;
+        canvas.width = Math.round(window.innerWidth * scale);
+        canvas.height = Math.round(window.innerHeight * scale);
+        const colors = ["#f59e0b", "#10b981", "#3b82f6", "#ec4899", "#8b5cf6", "#fef08a"];
+        const particles = Array.from({ length: 85 }, () => ({
+          x: Math.random() * canvas.width,
+          y: Math.random() * -canvas.height,
+          size: (Math.random() * 8 + 4) * scale,
+          sy: (Math.random() * 3 + 2) * scale,
+          sx: (Math.random() * 2 - 1) * scale,
+          rot: Math.random() * 360,
+          rs: Math.random() * 5 - 2.5,
+          color: colors[Math.floor(Math.random() * colors.length)]
+        }));
+        function render() {
+          if (!confettiActive) { ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,canvas.width,canvas.height); return; }
+          ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,canvas.width,canvas.height);
+          particles.forEach((pt) => {
+            pt.y += pt.sy; pt.x += pt.sx; pt.rot += pt.rs;
+            ctx.fillStyle = pt.color;
+            const a = (pt.rot * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a);
+            ctx.setTransform(c, s, -s, c, pt.x, pt.y);
+            ctx.fillRect(-pt.size / 2, -pt.size / 2, pt.size, pt.size);
+            if (pt.y > canvas.height) { pt.y = -10; pt.x = Math.random() * canvas.width; }
+          });
+          requestAnimationFrame(render);
+        }
+        requestAnimationFrame(render);
+      }
+
+      function triggerVictory(winId) {
+        gameActive = false;
+        if (teams[1].timer) clearInterval(teams[1].timer);
+        if (teams[2].timer) clearInterval(teams[2].timer);
+        sound.playVictory();
+        startConfetti();
+        el("victoryWinnerTitle").textContent = teams[winId].name + " Wins!";
+        el("vicT1Name").textContent = teams[1].name + (winId === 1 ? " · Winner" : "");
+        el("vicT1Space").textContent = String(teams[1].space);
+        el("vicT1Correct").textContent = teams[1].correct + " / " + teams[1].total;
+        el("vicT1Acc").textContent = teams[1].total ? Math.round((teams[1].correct / teams[1].total) * 100) + "%" : "0%";
+        el("vicT1Pen").textContent = String(teams[1].penalties);
+        el("vicT2Name").textContent = teams[2].name + (winId === 2 ? " · Winner" : "");
+        el("vicT2Space").textContent = String(teams[2].space);
+        el("vicT2Correct").textContent = teams[2].correct + " / " + teams[2].total;
+        el("vicT2Acc").textContent = teams[2].total ? Math.round((teams[2].correct / teams[2].total) * 100) + "%" : "0%";
+        el("vicT2Pen").textContent = String(teams[2].penalties);
+        el("victoryModal").classList.add("show");
+      }
+
+      function resetGame() {
+        sessionId++;
+        confettiActive = false;
+        gameActive = true;
+        el("victoryModal").classList.remove("show");
+        el("eventBanner").classList.remove("show");
+        refillPool();
+        [1, 2].forEach((id) => {
+          const t = teams[id];
+          if (t.timer) { clearInterval(t.timer); t.timer = null; }
+          t.space = 1; t.correct = 0; t.total = 0; t.penalties = 0; t.dice = 1;
+          updateStats(id);
+          nextChallenge(id);
+        });
+        updateTokens();
+      }
+
+      el("t1BtnRoll").onclick = () => rollDice(1);
+      el("t1DiceScene").onclick = () => rollDice(1);
+      el("t1BtnNext").onclick = () => nextChallenge(1);
+      el("t2BtnRoll").onclick = () => rollDice(2);
+      el("t2DiceScene").onclick = () => rollDice(2);
+      el("t2BtnNext").onclick = () => nextChallenge(2);
+
+      el("btnSoundToggle").onclick = () => {
+        sound.enabled = !sound.enabled;
+        el("btnSoundToggle").textContent = sound.enabled ? "🔊" : "🔇";
+      };
+      el("btnHowToPlay").onclick = () => el("howToPlayModal").classList.add("show");
+      el("btnStartHowToPlay").onclick = () => el("howToPlayModal").classList.add("show");
+      el("btnCloseHowToPlay").onclick = () => el("howToPlayModal").classList.remove("show");
+      el("btnRestart").onclick = resetGame;
+      el("btnPlayAgain").onclick = resetGame;
+      el("btnFullscreen").onclick = () => {
+        if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+        else document.exitFullscreen().catch(() => {});
+      };
+      el("btnStartGame").onclick = () => {
+        teams[1].name = el("inputTeam1").value.trim() || "Team Compass";
+        teams[2].name = el("inputTeam2").value.trim() || "Team Globe";
+        el("t1HeaderName").textContent = teams[1].name;
+        el("t2HeaderName").textContent = teams[2].name;
+        el("startModal").classList.remove("show");
+        sound.init();
+        resetGame();
+      };
+
+      buildBoard();
+      refillPool();
+      updateTokens();
+    })();
+  </script>
+</body>
+</html>
